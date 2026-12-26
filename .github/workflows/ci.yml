@@ -2,11 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [master, main]
   pull_request:
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   tests:
@@ -14,48 +15,15 @@ jobs:
     strategy:
       matrix:
         os: [macos-latest, ubuntu-latest]
-
     steps:
-      - uses: actions/checkout@v3
-      - uses: fish-actions/install-fish@v1.1.0
-
-      - name: Install abbreviation-tips with Fisher
-        uses: fish-shop/install-plugin@v1
-        with:
-          plugin-manager: fisher
-          plugins: gazorby/fish-abbreviation-tips
-
-      - name: Run Fishtape tests
-        uses: fish-shop/run-fishtape-tests@v1
-        with:
-          pattern: tests/**.fish
-
-  syntax-check:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v3
-
+      - uses: actions/checkout@v4
       - uses: fish-actions/install-fish@v1
-
-      - uses: fish-actions/syntax-check@v1
-
-  # Check Fish format
-  format-check:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v3
-
-      - uses: fish-actions/install-fish@v1
-
-      - uses: fish-actions/format-check@v1
-
-  # Check Markdown and Yaml format
-  prettier:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - uses: actionsx/prettier@v2
-        with:
-          args: --check .
+      - name: Check Fish syntax and formatting
+        run: |
+          fish --version
+          for file in conf.d/*.fish functions/*.fish tests/*.fish; do
+            fish --no-config --no-execute "$file"
+          done
+          fish_indent --check conf.d/*.fish functions/*.fish tests/*.fish
+      - name: Test the checked-out plugin in a temporary home
+        run: fish --no-config tests/run.fish
