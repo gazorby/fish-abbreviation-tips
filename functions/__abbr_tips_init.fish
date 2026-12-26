@@ -20,6 +20,9 @@ function __abbr_tips_init -d "Index literal abbreviations and aliases for this s
         test "$header[-2]" = --description; or continue
         string match -rq '(?s)^alias (?<alias_name>[^= ]+)[= ](?<body>.+)$' -- "$header[-1]"; or continue
         test "$alias_name" = "$header[2]"; or continue
+        # A trailing space is common in aliases copied from other shells.
+        set body (string trim -- "$body" | string collect)
+        test -n "$body"; or continue
         set -a keys "$alias_name"
         set -a values "$body"
     end

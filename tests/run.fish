@@ -60,6 +60,7 @@ abbr -a --function echo dynamic
 abbr -a -- locale 'LANG=C echo hello'
 abbr -a -- true true
 alias tips_alias='echo log --format=a=b'
+alias tips_padded='echo padded '
 alias tips_quoted='printf "%s\n" "alias words"'
 abbr -a -- wrapped 'tips_alias show'
 
@@ -100,6 +101,10 @@ and fail 'executed a command substitution'
 tip '__tips_missing show'
 tip true
 tip 'echo log --format=a=b' 'tips_alias => echo log --format=a=b'
+tip 'echo padded argument' 'tips_padded => echo padded'
+tip 'functions -D fish_title'
+tip 'functions --details fish_title'
+tip 'cd -'
 tip 'printf "%s\n" "alias words"' 'tips_quoted => printf "%s\n" "alias words"'
 tip 'tips_alias show'
 alias tips_pipe 'tips_alias | cat'
