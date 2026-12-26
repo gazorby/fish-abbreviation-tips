@@ -1,24 +1,29 @@
-function __abbr_tips_init -d "Initialize abbreviations variables for fish-abbr-tips"
-    set -e __ABBR_TIPS_KEYS
-    set -e __ABBR_TIPS_VALUES
-    set -Ux __ABBR_TIPS_KEYS
-    set -Ux __ABBR_TIPS_VALUES
+function __abbr_tips_init -d "Index literal abbreviations and aliases for this shell"
+    set -l keys
+    set -l values
 
-    set -l i 1
-    set -l abb (string replace -r '.*-- ' '' -- (abbr -s))
-    while test $i -le (count $abb)
-        set -l current_abb (string split -m1 -- ' ' "$abb[$i]")
-        set -a __ABBR_TIPS_KEYS "$current_abb[1]"
-        set -a __ABBR_TIPS_VALUES (string trim -c '\'' -- "$current_abb[2]")
-        set i (math $i + 1)
+    # Only literal expansions usable at the start of a command have a reverse lookup.
+    # Fish names cannot contain spaces. Split once, then decode each column in bulk
+    # so quotes, escaped newlines and a second "--" in the expansion survive.
+    set -l pairs (abbr --show | string replace -rf '^abbr -a (?:--position anywhere )?-- ' '')
+    if set -q pairs[1]
+        string split -m1 -f1 ' ' -- $pairs | string join ' ' | read --tokenize --array keys
+        string split -m1 -f2 ' ' -- $pairs | string join ' ' | read --tokenize --array values
     end
 
-    set -l i 1
-    set -l abb (string replace -r '.*-- ' '' -- (alias -s))
-    while test $i -le (count $abb)
-        set -l current_abb (string split -m2 -- ' ' "$abb[$i]")
-        set -a __ABBR_TIPS_KEYS "a__$current_abb[2]"
-        set -a __ABBR_TIPS_VALUES (string trim -c '\'' -- "$current_abb[3]")
-        set i (math $i + 1)
+    set -gu __abbr_tips_abbr_count (count $keys)
+    # Fish's alias listing can omit bodies containing quotes. Read the original
+    # "alias name body" or "alias name=body" description from each function header.
+    # Avoid autoloading Fish's built-in prompts and completion helpers.
+    set -l names (functions --all --names | string match -rv '^(?:__)?fish_')
+    functions -- $names | string match 'function * --description *alias*' | while read --tokenize --array header
+        test "$header[-2]" = --description; or continue
+        string match -rq '(?s)^alias (?<alias_name>[^= ]+)[= ](?<body>.+)$' -- "$header[-1]"; or continue
+        test "$alias_name" = "$header[2]"; or continue
+        set -a keys "$alias_name"
+        set -a values "$body"
     end
+
+    set -gu __ABBR_TIPS_KEYS $keys
+    set -gu __ABBR_TIPS_VALUES $values
 end
